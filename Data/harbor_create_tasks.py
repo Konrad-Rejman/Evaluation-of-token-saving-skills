@@ -151,7 +151,8 @@ def make_task(d, t, lang, template, repo):
         shutil.rmtree(d)
     q = shlex.quote
     write(d / "instruction.md", t["problem_statement"].strip())
-    write(d / "task.toml", template or DEFAULT_TOML.replace("@LANG@", lang))
+    write(d / "task.toml", (template or DEFAULT_TOML)
+          .replace("@NAME@", f"swe-bench-live/{d.name}").replace("@LANG@", lang))
     write(d / "environment" / "Dockerfile",
           DOCKERFILE.replace("@IMAGE@", t["docker_image"]).replace("@REPO@", repo))
 
