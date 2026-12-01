@@ -41,6 +41,14 @@ Running list of setup decisions, checks and caveats. Goes into Setup / Limitatio
 - Each task should score 1 with the real fix (oracle) and 0 with no changes (nop). Checked on one task so far; results for all 231 pending.
 - Each task runs with 1 CPU and 4 GB memory; 50-minute agent and verifier time limits.
 
+## Skills (conditions 3 and 4)
+- Both are Claude Code plugins, not single skill files. Their normal install adds hooks that switch the skill on at the start of every session. Copying only SKILL.md would leave it up to Claude whether to use it, which isn't how users run them.
+- The hooks need Node.js in the container. Without Node they silently do nothing, so the skill would be quietly off.
+- Caveman starts OFF in scripted runs (`claude -p`, which is how Harbor runs it) unless `CAVEMAN_DEFAULT_MODE=caveman` is set. Ponytail defaults to `full`; we set `PONYTAIL_DEFAULT_MODE=full` explicitly.
+- Versions: pin to tagged releases (Ponytail v5.3.3, Caveman v5.1.0 as of 1 Dec), not the main branch.
+- Ponytail writes a local cost ledger by default; with no webhook set, nothing leaves the container.
+- Must verify in logs that each skill's rules actually load in every condition.
+
 ## Open items (resolve or report as limitations)
 - Oracle/nop results for all 231 clean-set tasks.
 - Whether 1 CPU / 4 GB causes build failures or timeouts on large C++/Rust tasks.

@@ -8,8 +8,12 @@ not in PowerShell.
 
 1. Open **PowerShell as administrator** and run:
    ```
+   Enable-WindowsOptionalFeature -Online -FeatureName VirtualMachinePlatform -All
+   Enable-WindowsOptionalFeature -Online -FeatureName Microsoft-Windows-Subsystem-Linux -All
+   wsl --update
    wsl --install -d Ubuntu
    ```
+   (Without the first two lines, Docker fails with "Virtual Machine Platform is not enabled".)
    Restart Windows when it finishes, then open the **Ubuntu** app and choose a username and password.
 2. Install **Docker Desktop** from docker.com and start it. Wait until it says the engine is running.
 3. In Docker Desktop: **Settings → Resources → WSL integration → turn on Ubuntu → Apply & restart**.
@@ -151,11 +155,25 @@ You want Reward 1.0 and `net.txt` showing an error such as `SSL_ERROR_SYSCALL` a
 If it says `curl: command not found`, the test didn't actually check anything.
 
 ### 5c. Run it with Claude
-Use the experiment settings from `Harness/SETTINGS.md`. Add the matching `--ak name=value` options
-from `harbor agent schema claude-code` (Claude Code version, max turns, budget).
+This uses the experiment settings from `Harness/SETTINGS.md`. Two extra options are needed because
+the internet is off:
+- `--allow-agent-host api.anthropic.com` lets Claude reach Anthropic (only while the agent runs);
+  everything else stays blocked.
+- `--ak skip_install=true`: Claude Code is already installed in the task's container at build time,
+  because Harbor's normal install fails with the internet off.
+
 ```bash
-harbor run -p ~/cs5063/netcheck -a claude-code -m claude-opus-5-5 --effort high \
-  --env-file .env -n 1 --job-name netcheck-claude
+cd ~/cs5063/Evaluation-of-token-saving-skills
+set -a; source .env; set +a        # loads CLAUDE_CODE_OAUTH_TOKEN from .env
+harbor run -p ~/cs5063/netcheck -n 1 --job-name netcheck-claude \
+  -a claude-code -m anthropic/claude-opus-5-5 \
+  --ae CLAUDE_CODE_OAUTH_TOKEN=$CLAUDE_CODE_OAUTH_TOKEN \
+  --allow-agent-host api.anthropic.com \
+  --ak skip_install=true \
+  --ak reasoning_effort=high \
+  --ak max_turns=100 \
+  --ak max_budget_usd=5 \
+  --ak disable_web_search=true
 cat jobs/netcheck-claude/*/verifier/net.txt
 less jobs/netcheck-claude/*/agent/claude-code.txt
 ```
