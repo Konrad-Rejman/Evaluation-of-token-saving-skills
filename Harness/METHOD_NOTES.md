@@ -1,0 +1,51 @@
+# Method notes (things to report in the paper)
+
+Running list of setup decisions, checks and caveats. Goes into Setup / Limitations.
+
+## Harness and settings
+- Harbor runs Claude Code inside each task's Docker container; tests are scored automatically.
+- Fixed for every run: Claude Code 2.1.332, model claude-opus-5-5, reasoning effort high, max 100 turns, max $5 per run, web search/fetch tools disabled, each task's default time limits.
+- Reasoning effort is unset by default ("whatever Claude Code decides"), so we fixed it explicitly. Effort changes cost a lot.
+- All runs use the same login (Claude subscription token). Switching login can change caching behaviour (see Cost), so it is held constant.
+
+## Cost measurement
+- Cost = Claude Code's own `costUSD` from the final result line, computed at list price (`costBasis: "list"`). On a subscription this is an API-equivalent estimate, not a charge.
+- Harbor's separate per-model cost is lower (e.g. $0.454 vs $0.565 on one run). Likely because it doesn't price 1-hour cache writes at their higher rate. We use Claude Code's figure.
+- Under the subscription, all cache writes were 1-hour cache writes. An API key may use different cache settings, another reason not to switch logins.
+
+## Token measurement
+- Tokens come from the final `"type":"result"` line in `agent/claude-code.txt` (`modelUsage`).
+- The earlier streaming lines in that file undercount output tokens (193 vs 8,973 on one run, about 46x). Never use them.
+- Harbor's `n_input_tokens` includes cache reads and cache writes; cache writes aren't reported separately in `result.json`.
+- Checked: our own sum of per-call tokens from the session log matched Harbor's total exactly (499,999), so no rounding or capping.
+
+## Early observations (one pilot task)
+- About 91% of tokens were cache reads (the agent re-reading context), under 2% output. So skills that only shorten replies (Caveman) have limited room to cut cost. Output tokens cost more per token, so report the cost split by token type, not just token totals.
+- The same task cost $0.56 and $0.69 on two runs (default vs high effort, 15 vs 18 turns). One run each can't separate effort from run-to-run noise, which motivates 3 runs per task.
+
+## Datasets and contamination control
+- Clean set: SWE-bench-Live MultiLang, tasks created on or after 1 July 2026 (model training-data cutoff: June 2026). 231 tasks: Rust 68, Java 51, C 43, C++ 34, C# 22, JS 13. Go and TypeScript had no July tasks.
+- Recent set: SWE-rebench July 2026 snapshot, 111 tasks in 5 languages; task dates 15 May to 1 July 2026, so partly before the cutoff.
+- Results reported per set, to check whether possible contamination changes conclusions.
+
+## Leakage controls (clean set)
+- The agent sees only the issue text (no fix, no test names, no PR links).
+- Repo starts at the base commit; git refs/tags/branches past the base commit are deleted so the fix can't be recovered from history.
+- Hidden tests and the real fix are only added at scoring time.
+- Internet is off in every task (`allow_internet = false`), except `api.anthropic.com` during agent execution only (`--allow-agent-host`), so Claude can reach the model API. The agent can technically reach api.anthropic.com from the shell; that address can't be used to look up fixes.
+- Verified with a network-check task: `curl https://github.com` from inside the task fails (HTTP 000), both with no AI and with Claude Code running (with `--allow-agent-host api.anthropic.com`, reward 1.0, no exceptions, 1 Dec).
+- Claude Code is pre-installed in each container at build time (installing at run time fails with the internet off), and Harbor's own install is skipped.
+
+## Task validity and scoring
+- Score 1 only if every fail-to-pass test passes and every pass-to-pass test still passes; any crash scores 0.
+- Each task should score 1 with the real fix (oracle) and 0 with no changes (nop). Checked on one task so far; results for all 231 pending.
+- Each task runs with 1 CPU and 4 GB memory; 50-minute agent and verifier time limits.
+
+## Open items (resolve or report as limitations)
+- Oracle/nop results for all 231 clean-set tasks.
+- Whether 1 CPU / 4 GB causes build failures or timeouts on large C++/Rust tasks.
+- Claude Code is installed with its standalone installer (no Node.js). Check it builds in every task image (some may lack curl or use a different Linux).
+- SWE-rebench tasks may differ from clean-set tasks (internet access, how Claude Code is installed). Harmonise, or report the difference.
+
+## Licences
+- Caveman, Ponytail and SWE-bench-Live licences are included in `Licences/`.
