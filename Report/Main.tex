@@ -1,16 +1,22 @@
+% Doc packages
 \documentclass[11pt,a4paper]{article}
 \usepackage[T1]{fontenc}
 \usepackage{amsfonts}
 \usepackage{fancyhdr}
 \usepackage{comment}
-\usepackage[style=authoryear,backend=biber]{biblatex}
 \usepackage[margin=25.4mm]{geometry}
 \usepackage{setspace}
 \setstretch{1.15}
 \usepackage{newtxtext}
 \usepackage{enumitem}
-\addbibresource{bibliography.bib}
 
+% Bib packages
+\usepackage[round,colon,authoryear]{natbib}
+\setlength{\bibsep}{0pt}
+\bibliographystyle{abbrvnat}
+\usepackage{hyperref}
+
+% Title packages
 \usepackage{titlesec}
 \titleformat{\section}{\large\bfseries}{\thesection}{0.5em}{}
 \titlespacing*{\section}{0pt}{6pt}{2pt}
@@ -29,7 +35,14 @@
 % Summary of our paper
 \section{Abstract}
 
-We're testing made by token-saving skills Ponytail \parencite{Ponytail}, and Caveman \parencite{Caveman}, and measuring the real token-saving impact.
+We're testing made by token-saving skills Ponytail \citep{Ponytail}, and Caveman \citep{Caveman}, and measuring the real token-saving impact.
+
+% Acknowledgements
+\section{Acknowledgements}
+
+The data for running the experiment was gathered from Microsoft's SWE-bench-live Github repository \citep{SWE-bench-Live-git} and Hugging Face repository \citep{SWE-bench-Live-hf}, under the MIT licence. The Caveman and Ponytail skills were also used under their respective MIT Licences. All licences are included in the submission folder.
+
+Due to the nature of the experiment, AI was used in the generation of some of the code involving the integration of \cite{Harbor} and \cite{Docker} into the experiment setup, and \cite{Anthropic}'s agentic AI models - including Claude Opus 5.5, Sonnet 5.5 - were used to run code implementation tasks for the experiment.
 
 % Why these skills, which claims are we testing, research questions, etc
 \section{Methodology}
@@ -53,6 +66,6 @@ Our results indicate...
 
 % List of references
 \newpage
-\printbibliography
+\bibliography{bibliography}
 
 \end{document}
