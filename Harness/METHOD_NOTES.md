@@ -36,10 +36,21 @@ Running list of setup decisions, checks and caveats. Goes into Setup / Limitatio
 - Verified with a network-check task: `curl https://github.com` from inside the task fails (HTTP 000), both with no AI and with Claude Code running (with `--allow-agent-host api.anthropic.com`, reward 1.0, no exceptions, 1 Dec).
 - Claude Code is pre-installed in each container at build time (installing at run time fails with the internet off), and Harbor's own install is skipped.
 
+## Run design
+- Scope (decided 8 Dec, because of time): clean set only. SWE-rebench was dropped and is reported as a limitation.
+- Task order: shuffled within each language with a fixed seed (42), then one task per language in turn, so any stopping point gives a language-balanced sample. Saved in `Harness/task_order.txt`.
+- Per task: the real fix must score 1 and doing nothing must score 0, otherwise the task is skipped. Then all 4 conditions run on it, so stopping at any time leaves a balanced set.
+- The order of the 4 conditions rotates from task to task, so no condition always runs first or last (e.g. closer to a usage limit).
+- Runs that crash without being scored (e.g. hitting a usage limit) are re-run; runs that finish with reward 0 are kept as failures.
+- "Concise" uses the same container as baseline; the only difference is the one-line prompt added with `append_system_prompt`.
+- Runs went from 8 to 12 Dec, as many tasks as time allowed.
+
 ## Task validity and scoring
 - Score 1 only if every fail-to-pass test passes and every pass-to-pass test still passes; any crash scores 0.
 - Each task should score 1 with the real fix (oracle) and 0 with no changes (nop). Checked on one task so far; results for all 231 pending.
 - Each task runs with 1 CPU and 4 GB memory; 50-minute agent and verifier time limits.
+- Report how many tasks were skipped by the real-fix / do-nothing checks, and why (list in `jobs/_logs/skipped_tasks.txt`, oracle/nop rows in results.csv).
+  - c/colbymchenry__codegraph-1318 (8 Dec): real fix scored 0. Tests ran (2,443 found), but 736 should-already-pass tests genuinely failed inside the container (runner status "failed", error from src/index.ts), so the task's environment is broken. Not a scoring/naming bug, and not memory or time limits.
 
 ## Skills (conditions 3 and 4)
 - Both are Claude Code plugins, not single skill files. Their normal install adds hooks that switch the skill on at the start of every session. Copying only SKILL.md would leave it up to Claude whether to use it, which isn't how users run them.
@@ -47,7 +58,12 @@ Running list of setup decisions, checks and caveats. Goes into Setup / Limitatio
 - Caveman starts OFF in scripted runs (`claude -p`, which is how Harbor runs it) unless `CAVEMAN_DEFAULT_MODE=caveman` is set. Ponytail defaults to `full`; we set `PONYTAIL_DEFAULT_MODE=full` explicitly.
 - Versions: pin to tagged releases (Ponytail v5.3.3, Caveman v5.1.0 as of 1 Dec), not the main branch.
 - Ponytail writes a local cost ledger by default; with no webhook set, nothing leaves the container.
-- Must verify in logs that each skill's rules actually load in every condition.
+- Node.js 22.12.0 is installed in every condition (including baseline and concise), so every condition has the same tools and the only difference is the skill.
+- Each plugin is copied into the image while it is built, from its git tag, to `/opt/<skill>`.
+- Harbor gives Claude Code a fresh settings folder (`CLAUDE_CONFIG_DIR`) for every run, so anything installed into the image's normal Claude folder is ignored. Our first attempt failed silently because of this: neither skill loaded, which the marker check caught. Fix: switch the plugin on per run with Harbor's `config` option (passed as `--settings`), using `extraKnownMarketplaces` (a local directory, no internet) and `enabledPlugins`.
+- Verified 8 Dec on the network-check task: Ponytail 5.3.3 and Caveman 5.1.0 appear in Claude Code's loaded plugins, each marker appears, Caveman reports "Caveman mode: caveman", and the internet stays blocked.
+- The hooks make no network calls (they only start Node itself), so they work with the internet off.
+- Activation check: each hook injects a marker into the session ("PONYTAIL MODE ACTIVE" / "CAVEMAN MODE ACTIVE"). Check every skill run's logs for its marker, and that baseline runs have neither.
 
 ## Open items (resolve or report as limitations)
 - Oracle/nop results for all 231 clean-set tasks.
