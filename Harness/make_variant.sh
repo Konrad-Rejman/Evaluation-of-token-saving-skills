@@ -23,6 +23,39 @@ mkdir -p "$(dirname "$OUT")"
 cp -r "$SRC" "$OUT"
 DF="$OUT/environment/Dockerfile"
 
+# Pre-download build dependencies while the image is built (it has internet then),
+# because scoring runs with the internet off and Rust/Java builds otherwise fail
+# trying to download. Same step for every condition, so conditions stay identical.
+REBUILD="$OUT/tests/rebuild.sh"
+if [ -f "$REBUILD" ] && ! grep -q "Pre-download build dependencies" "$DF"; then
+  if grep -q "cargo " "$REBUILD"; then
+    cat >> "$DF" <<'EOF'
+
+# Pre-download build dependencies (Rust): every crate in Cargo.lock, incl. test-only ones
+RUN cd /testbed && cargo fetch
+ENV CARGO_NET_OFFLINE=true
+EOF
+  elif grep -qE "mvnw|mvn " "$REBUILD"; then
+    cp "$REBUILD" "$OUT/environment/_prewarm_build.sh"
+    cat >> "$DF" <<'EOF'
+
+# Pre-download build dependencies (Maven): run the task's own build once, then go offline
+COPY _prewarm_build.sh /tmp/_prewarm_build.sh
+RUN bash /tmp/_prewarm_build.sh; rm -f /tmp/_prewarm_build.sh; \
+    mkdir -p "$HOME/.m2"; \
+    [ -f "$HOME/.m2/settings.xml" ] || printf '<settings><offline>true</offline></settings>\n' > "$HOME/.m2/settings.xml"
+EOF
+  elif grep -q "gradlew\|gradle " "$REBUILD"; then
+    cp "$REBUILD" "$OUT/environment/_prewarm_build.sh"
+    cat >> "$DF" <<'EOF'
+
+# Pre-download build dependencies (Gradle): run the task's own build once
+COPY _prewarm_build.sh /tmp/_prewarm_build.sh
+RUN bash /tmp/_prewarm_build.sh; rm -f /tmp/_prewarm_build.sh
+EOF
+  fi
+fi
+
 # Claude Code 2.1.332, installed at build time (the task has no internet at run time).
 # Skipped if the task's Dockerfile already installs it.
 if ! grep -q "claude.ai/install.sh" "$DF"; then

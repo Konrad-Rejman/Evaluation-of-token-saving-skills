@@ -45,11 +45,38 @@ Running list of setup decisions, checks and caveats. Goes into Setup / Limitatio
 - "Concise" uses the same container as baseline; the only difference is the one-line prompt added with `append_system_prompt`.
 - Runs went from 8 to 12 Dec, as many tasks as time allowed.
 
+## Pre-downloading build dependencies (8 Dec)
+- With the internet off during scoring, many Rust and Java builds failed trying to download packages, so even the real fix scored 0 (e.g. 0 tests found).
+- Fix for Rust: `cargo fetch` while the image is built (all crates in Cargo.lock, incl. test-only ones), then `CARGO_NET_OFFLINE=true`. Tested on prefix-dev__pixi-6518: the build now succeeds, 2,494 tests run, all fail-to-pass tests pass; 7 pass-to-pass tests still fail (probably need the internet), so that task is still skipped.
+- Java: tried running the task's own Maven build once at image build time, then Maven offline mode. Still failed (plugin needed for the test step wasn't downloaded). Java (51 tasks) was dropped from the main run for time reasons. Order file: `Harness/task_order_main.txt` (task_order.txt without Java, same order).
+- The pre-download step is added before the Claude Code / Node / skill steps, so all conditions of a task share it. C, C++, C# and JS tasks are unchanged.
+- Early skip pattern (first ~13 tasks, before the fix): 10 skipped. About half were download failures (Rust/Java), the rest broken environments (codegraph x2 with 700+ failing tests, wolverine x2 needing services/flaky, duckdb with no report, c-ares with 4 network-dependent tests).
+
+## Projects excluded (8 Dec, evening)
+- duckdb__duckdb (20 of the 34 C++ tasks): the real-fix check produced no score (build + tests too slow for 1 CPU within the 50-min limit). Each attempt cost about an hour.
+- colbymchenry__codegraph (7 C tasks): 2/2 checked tasks had 700+ already-passing tests failing inside the container (broken environment).
+- jasperfx__wolverine (10 C# tasks): 2/2 checked tasks had flaky or service-dependent tests (35 then 65 failures on repeat runs).
+- These are excluded up front to save run time; the real-fix check would have skipped them anyway. Main order: `Harness/task_order_main.txt` (no Java, no duckdb/codegraph/wolverine), 143 tasks, same fixed order.
+- Script fix: a validity check that finishes without a score now counts as a skip (`oracle-noscore` / `nop-noscore`) instead of being re-run on every restart.
+- Rust dropped (8 Dec, 21:00): after the pre-download fix, 4/4 Rust tasks still failed the real-fix check for other, task-specific reasons: gleam (2,492 fail-to-pass tests not passing), ironclaw (0 tests found), gitbutler (no score), pixi (7 internet-dependent tests). No quick common fix. Main order is now C, C++, C# and JS only: 75 tasks.
+- Some skips are single flaky tests (httrack-803 and jsonata-814: 1 already-passing test failed with the real fix). Flaky tests can also turn a correct agent fix into a 0, so they add noise to pass rates. Mention this as a limitation.
+- Note for limitations: xroche__httrack makes up 30 of the 43 C tasks, so results may lean on that project; check results per project.
+
+## Wrongly skipped tasks (10 Dec)
+- Overnight 9–10 Dec, Harbor stopped being able to start tasks (checks ended within seconds with no result; likely Docker stopped or the disk filled). The script counted these crashed real-fix checks as "real fix fails" and skipped about 15 tasks by mistake.
+- Fix: a check that doesn't finish at all is no longer a skip. It's retried on the next start, and the script refuses to start if Docker isn't running. Wrongly skipped tasks (real-fix check with no score file) were cleared and re-checked.
+
+## Run 1 complete (10 Dec, 16:37)
+- 75 candidate tasks (C, C++, C#, JS): 28 passed both validity checks and have all four conditions (112 runs, 28 per condition); 47 skipped. Skips by language: C 26, C++ 9, C# 8, JS 8 (Java 2 and Rust 4 come from before they were dropped).
+- No runs hit usage limits and no runs ended with an error result.
+
 ## Task validity and scoring
 - Score 1 only if every fail-to-pass test passes and every pass-to-pass test still passes; any crash scores 0.
 - Each task should score 1 with the real fix (oracle) and 0 with no changes (nop). Checked on one task so far; results for all 231 pending.
 - Each task runs with 1 CPU and 4 GB memory; 50-minute agent and verifier time limits.
 - Report how many tasks were skipped by the real-fix / do-nothing checks, and why (list in `jobs/_logs/skipped_tasks.txt`, oracle/nop rows in results.csv).
+  - java/langchain4j__langchain4j-5817 (8 Dec): build fails during scoring because Maven can't download a plugin with the internet off (`PluginResolutionException`, "Could not transfer artifact"). Letting the scoring step reach the internet with `--allow-verifier-host 0.0.0.0/0` didn't help; the task's `allow_internet = false` seems to apply anyway. Likely affects most Java tasks. Pre-downloading dependencies at build time could fix it, but wasn't done for time reasons: run time, not task count, limits the sample. Report Java as under-represented or excluded.
+  - cs/jasperfx__wolverine-3642 (8 Dec): build OK and the fix works, but 35 and then 65 already-passing tests failed on two scoring runs, with no network errors. Flaky tests, so skipping is correct.
   - c/colbymchenry__codegraph-1318 (8 Dec): real fix scored 0. Tests ran (2,443 found), but 736 should-already-pass tests genuinely failed inside the container (runner status "failed", error from src/index.ts), so the task's environment is broken. Not a scoring/naming bug, and not memory or time limits.
 
 ## Skills (conditions 3 and 4)
