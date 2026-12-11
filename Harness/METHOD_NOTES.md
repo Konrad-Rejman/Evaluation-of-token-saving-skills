@@ -1,6 +1,38 @@
 # Method notes (things to report in the paper)
 
-Running list of setup decisions, checks and caveats. Goes into Setup / Limitations.
+Everything the writers need for Method, Results and Limitations. Start with the three sections below; the detailed log underneath has the reasons and evidence for each decision.
+
+## Summary for writers (as of 11 Dec)
+- **Question:** do token-saving skills (Ponytail, Caveman) make a coding agent cheaper without hurting quality, and do they beat a one-line "be concise" prompt?
+- **Agent:** Claude Code 2.1.332 with Claude Opus 5.5, effort high, run through Harbor in Docker. Same settings for every run (see `Harness/SETTINGS.md`).
+- **Four conditions:** baseline; concise (one-line system prompt: "Be concise and write only the code the task needs."); Ponytail v5.3.3 (full); Caveman v5.1.0 (caveman mode). Skills run as full Claude Code plugins with their hooks, and activation was checked in the logs.
+- **Tasks:** SWE-bench-Live MultiLang, only tasks created on or after 1 July 2026 (after the June 2026 training-data cutoff). Final languages: C, C++, C#, JavaScript. Java and Rust dropped (builds/tests can't be scored with the internet off); duckdb, codegraph and wolverine projects excluded (too slow or broken in our setup).
+- **Validity checks per task:** the real fix must score 1 and doing nothing must score 0, otherwise the task is skipped.
+- **Run 1:** 28 tasks × 4 conditions = 112 runs (10 Dec). Plus up to 22 recovered flaky-test tasks (11 Dec, see below). Run 2 (a second run of every condition on the same tasks) follows if time allows.
+- **Leakage controls:** the agent sees only the issue text; git history past the starting commit is removed; tests and fix are added only at scoring; web search off; no internet inside tasks except Claude's own API.
+- **Measures (results/results.csv, one row per run):** pass/fail (reward), cost in USD (Claude Code's list-price figure), input / cache-write / cache-read / output / thinking tokens, turns, duration, plus skill-marker columns.
+
+## Limitations checklist (for the paper)
+1. **One model, one agent, one effort level** (Claude Opus 5.5, Claude Code, high). Results may differ for other setups.
+2. **Small, uneven sample:** about 28–50 tasks; httrack (one C project) may be about half. Report per project and without httrack.
+3. **Languages:** only C, C++, C# and JS. Java and Rust were dropped because their builds/tests need the internet during scoring.
+4. **Many tasks skipped** by the validity checks (47 of 75 in run 1), mostly flaky or internet-dependent tests and environments that don't work in our setup.
+5. **Flaky tests:** for recovered tasks, a few already-passing tests that fail even with the real fix were removed from grading. Report results with and without these tasks.
+6. **Run-to-run noise:** one run per task per condition in run 1 (two if run 2 finishes). Small differences between conditions may be noise.
+7. **Cost is an estimate:** Claude Code's API list-price figure on a subscription, not an actual bill. Caching behaviour may differ with an API key.
+8. **SWE-rebench (the "recent", possibly contaminated set) was dropped for time,** so we can't compare clean vs possibly-seen tasks.
+9. **Skills tested on bug-fix/feature tasks,** not the question-answering setting some of their own benchmarks used. This is a test of how well the skills' claims carry over, not a replication.
+10. **Resources:** each task ran with 1 CPU and 4 GB memory, which excluded heavy projects (e.g. duckdb).
+
+## Analysis guide (job 5)
+- **Unit:** pair the four conditions within each task (same task, same run number). Only use tasks that have all four conditions.
+- **Main numbers per condition:** pass rate; total and median cost; **cost per solved task** (total cost ÷ tasks solved); tokens by type (cache reads dominate, about 90%; report the cost split, not just totals).
+- **Comparisons:** each skill vs baseline, and each skill vs concise (the key question: does a skill beat one sentence of prompting?). Use paired differences per task with bootstrap confidence intervals.
+- **Pass rate:** a "no significant difference" result doesn't show quality is kept; state a margin (e.g. within 5 points) or call it exploratory. McNemar for paired pass/fail.
+- **Robustness:** repeat the main comparison (a) without httrack, (b) without recovered tasks. Bootstrap by project as well as by task, because tasks from one project are related.
+- **Check first:** skill-marker columns must be 1 only for their own condition (ponytail_marker for ponytail, etc.); exclude rows where `scored` is 0.
+
+# Detailed log
 
 ## Harness and settings
 - Harbor runs Claude Code inside each task's Docker container; tests are scored automatically.
@@ -21,12 +53,11 @@ Running list of setup decisions, checks and caveats. Goes into Setup / Limitatio
 
 ## Early observations (one pilot task)
 - About 91% of tokens were cache reads (the agent re-reading context), under 2% output. So skills that only shorten replies (Caveman) have limited room to cut cost. Output tokens cost more per token, so report the cost split by token type, not just token totals.
-- The same task cost $0.56 and $0.69 on two runs (default vs high effort, 15 vs 18 turns). One run each can't separate effort from run-to-run noise, which motivates 3 runs per task.
+- The same task cost $0.56 and $0.69 on two runs (default vs high effort, 15 vs 18 turns). One run each can't separate effort from run-to-run noise, which is why run 2 repeats every condition.
 
 ## Datasets and contamination control
 - Clean set: SWE-bench-Live MultiLang, tasks created on or after 1 July 2026 (model training-data cutoff: June 2026). 231 tasks: Rust 68, Java 51, C 43, C++ 34, C# 22, JS 13. Go and TypeScript had no July tasks.
-- Recent set: SWE-rebench July 2026 snapshot, 111 tasks in 5 languages; task dates 15 May to 1 July 2026, so partly before the cutoff.
-- Results reported per set, to check whether possible contamination changes conclusions.
+- Recent set (planned, then dropped on 8 Dec for time): SWE-rebench July 2026 snapshot, 111 tasks in 5 languages; task dates 15 May to 1 July 2026, so partly before the cutoff. Only the clean set was run.
 
 ## Leakage controls (clean set)
 - The agent sees only the issue text (no fix, no test names, no PR links).
@@ -70,9 +101,17 @@ Running list of setup decisions, checks and caveats. Goes into Setup / Limitatio
 - 75 candidate tasks (C, C++, C#, JS): 28 passed both validity checks and have all four conditions (112 runs, 28 per condition); 47 skipped. Skips by language: C 26, C++ 9, C# 8, JS 8 (Java 2 and Rust 4 come from before they were dropped).
 - No runs hit usage limits and no runs ended with an error result.
 
+## Recovering tasks with flaky tests (10 Dec)
+- Many skips were tasks where the real fix passed every fail-to-pass test, but a few pass-to-pass tests failed anyway: they fail in our environment even with the correct fix.
+- For skipped tasks in the main order whose real-fix check had zero failing fail-to-pass tests and at most 10 failing pass-to-pass tests (and at most 5% of that task's pass-to-pass list), those specific pass-to-pass tests were removed from grading for that task. Fail-to-pass tests are never changed.
+- Recovered tasks are re-checked with the same rules (real fix must score 1, doing nothing must score 0) before any Claude runs. Excluded tests per task are listed in `results/flaky_excluded.json`. Script: `Harness/recover_flaky.py`.
+- Dry run 11 Dec: 22 tasks qualified, each with 1–4 failing pass-to-pass tests out of 160–2,236 (httrack 15, c-ares 3, jsonata 3, ifcopenshell 1). The 3 c-ares tasks always fail the same 4 tests (c-ares is a DNS library, so probably internet-dependent tests).
+- Project concentration: httrack could be about half of the final sample. Report results per project, show results without httrack, and treat tasks from the same project as related (e.g. bootstrap by project) for confidence intervals.
+- For the paper: "pass-to-pass tests that failed with the reference fix in our environment were excluded from grading for that task (N tasks, M tests)." Report results with and without recovered tasks as a robustness check.
+
 ## Task validity and scoring
 - Score 1 only if every fail-to-pass test passes and every pass-to-pass test still passes; any crash scores 0.
-- Each task should score 1 with the real fix (oracle) and 0 with no changes (nop). Checked on one task so far; results for all 231 pending.
+- Each task must score 1 with the real fix (oracle) and 0 with no changes (nop), otherwise it is skipped. These checks run automatically before any Claude run on that task.
 - Each task runs with 1 CPU and 4 GB memory; 50-minute agent and verifier time limits.
 - Report how many tasks were skipped by the real-fix / do-nothing checks, and why (list in `jobs/_logs/skipped_tasks.txt`, oracle/nop rows in results.csv).
   - java/langchain4j__langchain4j-5817 (8 Dec): build fails during scoring because Maven can't download a plugin with the internet off (`PluginResolutionException`, "Could not transfer artifact"). Letting the scoring step reach the internet with `--allow-verifier-host 0.0.0.0/0` didn't help; the task's `allow_internet = false` seems to apply anyway. Likely affects most Java tasks. Pre-downloading dependencies at build time could fix it, but wasn't done for time reasons: run time, not task count, limits the sample. Report Java as under-represented or excluded.
@@ -92,11 +131,10 @@ Running list of setup decisions, checks and caveats. Goes into Setup / Limitatio
 - The hooks make no network calls (they only start Node itself), so they work with the internet off.
 - Activation check: each hook injects a marker into the session ("PONYTAIL MODE ACTIVE" / "CAVEMAN MODE ACTIVE"). Check every skill run's logs for its marker, and that baseline runs have neither.
 
-## Open items (resolve or report as limitations)
-- Oracle/nop results for all 231 clean-set tasks.
-- Whether 1 CPU / 4 GB causes build failures or timeouts on large C++/Rust tasks.
-- Claude Code is installed with its standalone installer (no Node.js). Check it builds in every task image (some may lack curl or use a different Linux).
-- SWE-rebench tasks may differ from clean-set tasks (internet access, how Claude Code is installed). Harmonise, or report the difference.
+## Open items
+- Results for the 22 recovered tasks (running 11 Dec).
+- Run 2 (if time allows), for measuring run-to-run variation.
+- Final counts (tasks, runs, recovered tasks, excluded tests) to fill into the paper once runs finish.
 
 ## Licences
 - Caveman, Ponytail and SWE-bench-Live licences are included in `Licences/`.
