@@ -1,0 +1,87 @@
+{
+  "c/c-ares__c-ares-1197": [
+    "DefaultChannelTest.LiveGetHostByAddrV6",
+    "DefaultChannelTest.LiveGetHostByAddrV4_virtualized",
+    "DefaultChannelTest.LiveGetHostByAddrV6_virtualized",
+    "DefaultChannelTest.LiveGetHostByAddrV4"
+  ],
+  "c/xroche__httrack-803": [
+    "81_webhttrack-maxsize.test"
+  ],
+  "js/jsonata-js__jsonata-814": [
+    "Invoke JSONata with callback Make HTTP request should return promise to results"
+  ],
+  "c/xroche__httrack-893": [
+    "81_webhttrack-maxsize.test",
+    "105_suite-timeout.test"
+  ],
+  "c/xroche__httrack-789": [
+    "81_webhttrack-maxsize.test"
+  ],
+  "js/jsonata-js__jsonata-809": [
+    "Invoke JSONata with callback Make HTTP request should return promise to results"
+  ],
+  "c/xroche__httrack-810": [
+    "81_webhttrack-maxsize.test"
+  ],
+  "js/jsonata-js__jsonata-817": [
+    "Invoke JSONata with callback Make HTTP request should return promise to results"
+  ],
+  "c/xroche__httrack-849": [
+    "81_webhttrack-maxsize.test",
+    "105_suite-timeout.test"
+  ],
+  "c/xroche__httrack-817": [
+    "81_webhttrack-maxsize.test",
+    "105_suite-timeout.test"
+  ],
+  "c/xroche__httrack-765": [
+    "28_local-pause.test"
+  ],
+  "c/xroche__httrack-809": [
+    "81_webhttrack-maxsize.test"
+  ],
+  "cpp/ifcopenshell__ifcopenshell-8887": [
+    "test_package.TestPackageSupportedPlatforms::test_run"
+  ],
+  "c/xroche__httrack-851": [
+    "81_webhttrack-maxsize.test",
+    "105_suite-timeout.test"
+  ],
+  "c/xroche__httrack-811": [
+    "81_webhttrack-maxsize.test"
+  ],
+  "c/xroche__httrack-876": [
+    "81_webhttrack-maxsize.test",
+    "105_suite-timeout.test"
+  ],
+  "c/xroche__httrack-835": [
+    "84_webhttrack-mirror-verbatim.test",
+    "81_webhttrack-maxsize.test",
+    "105_suite-timeout.test"
+  ],
+  "c/c-ares__c-ares-1190": [
+    "DefaultChannelTest.LiveGetHostByAddrV6_virtualized",
+    "DefaultChannelTest.LiveGetHostByAddrV4_virtualized",
+    "DefaultChannelTest.LiveGetHostByAddrV6",
+    "DefaultChannelTest.LiveGetHostByAddrV4"
+  ],
+  "c/xroche__httrack-807": [
+    "81_webhttrack-maxsize.test",
+    "105_suite-timeout.test"
+  ],
+  "c/xroche__httrack-830": [
+    "81_webhttrack-maxsize.test",
+    "105_suite-timeout.test"
+  ],
+  "c/c-ares__c-ares-1189": [
+    "DefaultChannelTest.LiveGetHostByAddrV6",
+    "DefaultChannelTest.LiveGetHostByAddrV4_virtualized",
+    "DefaultChannelTest.LiveGetHostByAddrV6_virtualized",
+    "DefaultChannelTest.LiveGetHostByAddrV4"
+  ],
+  "c/xroche__httrack-856": [
+    "81_webhttrack-maxsize.test",
+    "105_suite-timeout.test"
+  ]
+}
