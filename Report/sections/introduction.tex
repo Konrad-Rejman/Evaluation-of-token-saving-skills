@@ -1,0 +1,24 @@
+% Introduction (template: 1-2 pages)
+\section{Introduction}
+\label{sec:intro}
+
+Coding agents like Claude Code can handle GitHub coding issues from end to end; able to understand the repository, execute and edit code and even check their own corrections. It comes at a price, as agentic coding tasks take around 1,000 times more tokens than coding using a standard chatbot, while the same task done twice can use up to 30 times in total tokens \citep{bai2026agents}. Users who pay per token, or work with a subscription's usage limits would find taken-saving highly appealing.
+
+A common solution is using a \emph{token-saving skill}, a plugin that changes an agents behaviour with one install and command. Two of the most widely used are Caveman \citep{Caveman}, which makes the agent reply in a short``caveman'' style, and Ponytail \citep{Ponytail}, which instructs the agent to provide code only nessesary to the task. Caveman's README gives an example. A 63-token explanation of a React re-rendering reduces down to ``New object ref each render, so React re-renders. Wrap the prop in \texttt{useMemo}.'' (20 tokens). Both skills promise large savings. Ponytail v5 reports 26\% less cost and 45\% fewer tokens on 39 Claude Code tasks, while Caveman reports 42.9\% cheaper Claude Code sessions on 32 tasks.
+
+Many doubts surround these claims. They are measured by the skills' authors themselves, using tasks selected by the authors, while the only independent test known to us found much smaller saving, with \citet{jetbrains2026caveman} measuring a 8.5\% reduction in output tokens against Caveman's advertised 65\%. There are also few comparisons of skill performance to the simplest alternative, which is to tell the model to be concise. With Caveman's own README stating that its voice is only 3\% shorter than the instruction ``Answer concisely''. Furthermore, is it unclear how much of an agent's cost is effected by a skill in the first place. In our initial run, about 91\% of tokens were cache reads (the agent reusing its own context), while less than 2\% were used for output, so a skill that only shortens replies is a very small part of the overall token usage.
+
+
+In order to verify our assumptions independently, we run experiments using Claude Code with Claude Opus 5.5 on the tasks of SWE-bench-Live \citep{zhang2025swebenchlive}. We only selected tasks created after the model's June 2026 training cutoff \citep{training-cutoff}, to ensure the model cannot depend on corrections seen during training. In four different conditions: a baseline, a one-line ``be concise'' system prompt, Ponytail and Caveman, we give the agent the same problem to solve in order to answer three research questions:
+\begin{itemize}
+  \item \textbf{RQ1:} Do Ponytail and Caveman reduce the cost and token consumption of a coding agent on real tasks, and how close do the savings come to the official claims?
+  \item \textbf{RQ2:} Does the agent maintain it's success rate?
+  \item \textbf{RQ3:} Are they better suited than a one-sentence instruction to be concise?
+\end{itemize}
+
+We make three contributions:
+\begin{enumerate}
+  \item An evaluation harness for controlled and reproducible evaluation built on Harbor \citep{Harbor} and Docker \citep{Docker}, where each skill is evaluated as a full Claude Code plugin with its hooks ensures that the skill was active in all runs, and restricts internet access so the agent cannot look up the correct solution.
+  \item A comparative study of four conditions on \placeholder{NUMBER OF TASKS} post-cutoff tasks in C, C++, C# and JavaScript, comparing pass rate, cost, tokens types, turns and run time. \placeholder{SHORT EXPLANATION OF BEST FINDING WHEN WE GET ALL THE RESULTS.}
+  \item Analysis of cost per token type (input, cache write, cache read, output, thinking), indicating what parts of an agent's cost can and cannot be reduced by skills.
+\end{enumerate}

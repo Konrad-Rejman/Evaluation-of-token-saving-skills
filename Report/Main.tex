@@ -1,71 +1,44 @@
-% Doc packages
 \documentclass[11pt,a4paper]{article}
+\usepackage[hyperref]{acl2020}
+\usepackage{times}
+\usepackage{latexsym}
 \usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{url}
 \usepackage{amsfonts}
-\usepackage{fancyhdr}
-\usepackage{comment}
-\usepackage[margin=25.4mm]{geometry}
-\usepackage{setspace}
-\setstretch{1.15}
-\usepackage{newtxtext}
-\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\newcommand{\placeholder}[1]{\textcolor{red}{[#1]}}
 
-% Bib packages
-\usepackage[round,colon,authoryear]{natbib}
-\setlength{\bibsep}{0pt}
-\bibliographystyle{abbrvnat}
-\usepackage{hyperref}
+\renewcommand{\UrlFont}{\ttfamily\small}
 
-% Title packages
-\usepackage{titlesec}
-\titleformat{\section}{\large\bfseries}{\thesection}{0.5em}{}
-\titlespacing*{\section}{0pt}{6pt}{2pt}
-\titleformat{\subsection}{\normalsize\bfseries}{}{0em}{}
-\titlespacing*{\subsection}{0pt}{2pt}{1pt}
-\setlength{\parskip}{0pt}
-\setlist{nosep, leftmargin=*}
+\aclfinalcopy
+
+\title{Measuring Claims of AI Token-Saving Skills}
+
+\author{Author One, Author Two, Author Three, Author Four, Author Five \\
+  University of Aberdeen \\
+  \texttt{\{id1, id2, id3, id4, id5\}@abdn.ac.uk}}
+
+\date{}
 
 \begin{document}
-
-\title{Measuring claims of AI token-saving skills}
-\author{Group 1}
-\date{}
 \maketitle
 
-% Summary of our paper
-\section{Abstract}
+\input{sections/abstract}
+\input{sections/introduction}
+\input{sections/related_work}
+\input{sections/data}
+\input{sections/methods}
+\input{sections/experiments}
+\input{sections/results}
+\input{sections/discussion}
+\input{sections/conclusion}
+\input{sections/contributions}
+\input{sections/acknowledgements}
 
-We're testing claims made by token-saving skills Ponytail \citep{Ponytail}, and Caveman \citep{Caveman}, and measuring the real token-saving impact.
-
-% Acknowledgements
-\section{Acknowledgements}
-
-The data for running the experiment was gathered from Microsoft's SWE-bench-live Github repository \citep{SWE-bench-Live-git} and Hugging Face repository \citep{SWE-bench-Live-hf}, under the MIT licence. The Caveman and Ponytail skills were also used under their respective MIT Licences. All relevant licences are included in the submission folder.
-
-Due to the nature of the experiment, AI was used in the generation of some of the code involving the integration of \cite{Harbor} and \cite{Docker} into the experiment setup, and \cite{Anthropic}'s agentic AI models - including Claude Opus 5.5, Sonnet 5.5 - were used to run code implementation tasks for the experiment.
-
-% Why these skills, which claims are we testing, research questions, etc
-\section{Methodology}
-
-The research questions we set out to answer were...
-
-% Experiment setup and reasoning, which models, code excerpts, etc
-\section{Experiment}
-
-Our setup for gathering data was...
-
-% Findings, graphs, statistical significance tests, etc
-\section{Results}
-
-The results of the experiment were...
-
-% 2-3 sentence summary of findings, limitations, and further work opportunities
-\section{Conclusion}
-
-Our results indicate...
-
-% List of references
-\newpage
 \bibliography{bibliography}
+\bibliographystyle{acl_natbib}
 
 \end{document}

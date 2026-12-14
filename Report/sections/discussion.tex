@@ -1,0 +1,23 @@
+% Discussion (template: 0.5-1 page): limitations, insights, wider implications.
+\section{Discussion}
+\label{sec:discussion}
+
+The results show that token-saving skills can reduce the cost of completing coding tasks. However, the amount saved depends on the skill used and the type of coding task. Both Ponytail and Caveman achieved a lower cost per solved task than the baseline and the one-line concise prompt.
+
+\paragraph{Cost and performance.}
+Ponytail achieved the lowest estimated cost per solved task at \$1.35, compared with \$1.70 for the baseline and \$1.61 for the concise prompt. However, Ponytail solved 21 out of 45 tasks, while the baseline solved 22. This suggests that Ponytail can reduce costs, although it solved slightly fewer tasks in our experiment.
+
+Caveman achieved the highest success rate, solving 25 out of 45 tasks (55.6\%), compared with 22 tasks (48.9\%) for the baseline. Its estimated cost per solved task was \$1.46. Although Caveman achieved smaller cost savings than Ponytail, it solved more tasks successfully.
+
+\paragraph{Comparison with a simple instruction.}
+The concise prompt solved 21 tasks at an estimated cost of \$1.61 per solved task. Ponytail solved the same number of tasks at a lower cost, while Caveman solved four additional tasks at a lower cost per successful solution. These findings suggest that both skills may provide benefits beyond simply asking the agent to be concise.
+
+\paragraph{Influence of the dataset.}
+One limitation of this experiment is that 24 of the 45 tasks came from a single project, HTTrack. When these tasks were excluded, Caveman achieved the lowest cost per solved task at \$0.68, followed by the baseline at \$0.72, Ponytail at \$0.75 and the concise prompt at \$0.82. This shows that the choice of coding tasks can influence which approach appears most cost-effective.
+
+For 17 tasks, individual tests that failed even when the original developer's fix was applied were excluded from scoring. When these 17 tasks were removed from the analysis, Caveman and the baseline each solved 16 of the remaining 28 tasks, while Ponytail and the concise prompt each solved 14. This suggests that the observed performance advantage of Caveman should be interpreted with caution.
+
+\paragraph{Limitations and wider implications.}
+The experiment used a single AI model, Claude Opus 5.5, and each task was evaluated once under each condition. AI agents can produce different solutions when given the same task multiple times. Therefore, repeated experiments would help determine whether the observed differences are consistent. The experiment was also limited to four programming languages and 45 coding tasks. Furthermore, the reported costs are estimates based on API pricing, as the experiment was conducted using a subscription.
+
+Overall, these findings highlight the importance of considering both cost and task success when evaluating token-saving skills. A reduction in token usage alone does not guarantee a successful solution. Future research should include additional AI models, a wider range of coding tasks and repeated experiments to determine whether these findings apply more generally.
