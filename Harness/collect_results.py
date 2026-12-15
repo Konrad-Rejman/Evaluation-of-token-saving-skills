@@ -17,10 +17,10 @@ JOBS = ROOT / "jobs"
 TASKS = ROOT / "tasks"
 OUT = ROOT / "results" / "results.csv"
 
-NAME = re.compile(r"^(baseline|concise|ponytail|caveman|oracle|nop)__(.+?)(?:__r(\d+))?$")
+NAME = re.compile(r"^(baseline|concise|ponytail|caveman|oracle|nop)__(.+?)(?:__m-([a-z0-9]+))?(?:__r(\d+))?$")
 MARKERS = {"ponytail_marker": "PONYTAIL MODE ACTIVE", "caveman_marker": "CAVEMAN MODE ACTIVE",
            "concise_prompt": "Be concise and write only the code the task needs."}
-FIELDS = ["condition", "task", "language", "run", "reward", "cost_usd", "input_tokens",
+FIELDS = ["condition", "model", "task", "language", "run", "reward", "cost_usd", "input_tokens",
           "cache_write_tokens", "cache_read_tokens", "output_tokens", "thinking_tokens",
           "turns", "duration_s", "result_subtype", "is_error", "scored",
           *MARKERS, "job"]
@@ -57,11 +57,12 @@ for job in sorted(p for p in JOBS.iterdir() if p.is_dir()):
     m = NAME.match(job.name)
     if not m:
         continue
-    cond, task, run = m.group(1), m.group(2), m.group(3) or ""
+    cond, task, run = m.group(1), m.group(2), m.group(4) or ""
+    model = "" if cond in ("oracle", "nop") else (m.group(3) or "opus")
     for trial in sorted(p for p in job.iterdir() if p.is_dir()):
         reward_f = trial / "verifier" / "reward.txt"
         reward = reward_f.read_text().strip() if reward_f.exists() else ""
-        row = {"condition": cond, "task": task, "language": lang_of.get(task, ""), "run": run,
+        row = {"condition": cond, "model": model, "task": task, "language": lang_of.get(task, ""), "run": run,
                "reward": reward, "scored": int(bool(reward)), "job": f"{job.name}/{trial.name}"}
         res = final_result(trial)
         if res:
@@ -87,7 +88,7 @@ with OUT.open("w", newline="") as f:
 done = {}
 for r in rows:
     if r["condition"] not in ("oracle", "nop") and r["scored"]:
-        done.setdefault(r["condition"], 0)
-        done[r["condition"]] += 1
+        k = f'{r["model"]}/{r["condition"]}'
+        done[k] = done.get(k, 0) + 1
 print(f"Wrote {len(rows)} rows to {OUT}")
-print("Scored runs per condition:", done)
+print("Scored runs per model/condition:", dict(sorted(done.items())))

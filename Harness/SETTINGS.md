@@ -2,7 +2,7 @@
 
 - Harness: Harbor, agent = claude-code
 - Claude Code version: 2.1.332 (installed in the task container at build time; Harbor's own install is skipped with `skip_install=true`)
-- Model: claude-opus-5-5
+- Model: claude-opus-5-5 (main); claude-sonnet-5-5 (second model, same tasks). Set with MODEL=opus|sonnet when starting run_experiment.sh
 - Reasoning effort: high
 - Max turns: 100
 - Max budget per run: $5

@@ -4,16 +4,16 @@ Everything the writers need for Method, Results and Limitations. Start with the 
 
 ## Summary for writers (final, 13 Dec)
 - **Question:** do token-saving skills (Ponytail, Caveman) make a coding agent cheaper without hurting quality, and do they beat a one-line "be concise" prompt?
-- **Agent:** Claude Code 2.1.332 with Claude Opus 5.5, effort high, run through Harbor in Docker. Same settings for every run (see `Harness/SETTINGS.md`).
+- **Agent:** Claude Code 2.1.332, effort high, run through Harbor in Docker, with two models: **Claude Opus 5.5** (main) and **Claude Sonnet 5.5** (second model, same tasks). Same settings for every run (see `Harness/SETTINGS.md`).
 - **Four conditions:** baseline; concise (one-line system prompt: "Be concise and write only the code the task needs."); Ponytail v5.3.3 (full); Caveman v5.1.0 (caveman mode). Skills run as full Claude Code plugins with their hooks, and activation was checked in the logs.
 - **Tasks:** SWE-bench-Live MultiLang, only tasks created on or after 1 July 2026 (after the June 2026 training-data cutoff). Final languages: C, C++, C#, JavaScript. Java and Rust dropped (builds/tests can't be scored with the internet off); duckdb, codegraph and wolverine projects excluded (too slow or broken in our setup).
 - **Validity checks per task:** the real fix must score 1 and doing nothing must score 0, otherwise the task is skipped.
-- **Final dataset (run 1, finished 13 Dec):** 45 tasks × 4 conditions = 180 scored runs (45 per condition), 0 error runs, 0 skill-activation problems. 28 tasks passed the checks directly; 17 more are recovered flaky-test tasks (of 22 tried). By language: C 26, C++ 6, C# 6, JS 7. 30 of the 75 candidate tasks were skipped. Run 2 was not done (time); each task/condition has one run.
+- **Final dataset (run 1, finished 13 Dec):** 45 tasks × 4 conditions = 180 scored runs (45 per condition), 0 error runs, 0 skill-activation problems. 28 tasks passed the checks directly; 17 more are recovered flaky-test tasks (of 22 tried). By language: C 26, C++ 6, C# 6, JS 7. 30 of the 75 candidate tasks were skipped. Run 2 was not done (time); each task/condition has one run per model. **Sonnet 5.5** was then run on the same 45 tasks × 4 conditions (finished 15 Dec): 180 more runs, 360 scored runs in total.
 - **Leakage controls:** the agent sees only the issue text; git history past the starting commit is removed; tests and fix are added only at scoring; web search off; no internet inside tasks except Claude's own API.
 - **Measures (results/results.csv, one row per run):** pass/fail (reward), cost in USD (Claude Code's list-price figure), input / cache-write / cache-read / output / thinking tokens, turns, duration, plus skill-marker columns.
 
 ## Limitations checklist (for the paper)
-1. **One model, one agent, one effort level** (Claude Opus 5.5, Claude Code, high). Results may differ for other setups.
+1. **Two models from one family, one agent, one effort level** (Claude Opus 5.5 and Sonnet 5.5, Claude Code, high). Results may differ for other model families or agents.
 2. **Small, uneven sample:** 45 tasks, of which 24 (53%) are from one C project (httrack) and 26 are C. Report per project and without httrack.
 3. **Languages:** only C, C++, C# and JS. Java and Rust were dropped because their builds/tests need the internet during scoring.
 4. **Many tasks skipped** by the validity checks (30 of 75 after recovery), mostly flaky or internet-dependent tests and environments that don't work in our setup.
@@ -25,7 +25,7 @@ Everything the writers need for Method, Results and Limitations. Start with the 
 10. **Resources:** each task ran with 1 CPU and 4 GB memory, which excluded heavy projects (e.g. duckdb).
 
 ## Analysis guide (job 5)
-- **Unit:** pair the four conditions within each task (same task, same run number). Only use tasks that have all four conditions.
+- **Unit:** pair the four conditions within each task (same task, same model, same run number). Only use tasks that have all four conditions. Analyse Opus (main) and Sonnet (second model) separately, then compare whether the conclusions agree; filter on the `model` column.
 - **Main numbers per condition:** pass rate; total and median cost; **cost per solved task** (total cost ÷ tasks solved); tokens by type (cache reads dominate, about 90%; report the cost split, not just totals).
 - **Comparisons:** each skill vs baseline, and each skill vs concise (the key question: does a skill beat one sentence of prompting?). Use paired differences per task with bootstrap confidence intervals.
 - **Pass rate:** a "no significant difference" result doesn't show quality is kept; state a margin (e.g. within 5 points) or call it exploratory. McNemar for paired pass/fail.
@@ -131,6 +131,11 @@ Everything the writers need for Method, Results and Limitations. Start with the 
 - Verified 8 Dec on the network-check task: Ponytail 5.3.3 and Caveman 5.1.0 appear in Claude Code's loaded plugins, each marker appears, Caveman reports "Caveman mode: caveman", and the internet stays blocked.
 - The hooks make no network calls (they only start Node itself), so they work with the internet off.
 - Activation check: each hook injects a marker into the session ("PONYTAIL MODE ACTIVE" / "CAVEMAN MODE ACTIVE"). Check every skill run's logs for its marker, and that baseline runs have neither.
+
+## Second model: Sonnet 5.5 (started 14 Dec)
+- Same 45 tasks, same four conditions and settings, with `claude-sonnet-5-5` instead of Opus. Validity checks don't depend on the model, so they weren't repeated.
+- Finished 15 Dec, 05:16: all 45 tasks × 4 conditions (180 runs). Started with `MODEL=sonnet Harness/run_experiment.sh ...`. Sonnet runs are named `<condition>__<task>__m-sonnet__r1`, and results.csv has a `model` column (opus / sonnet).
+- Purpose: check whether the conclusions hold on a second, cheaper model (secondary result; Opus is the main one). Hard stop on the morning of 16 Dec; report however many tasks finished all four conditions.
 
 ## Final counts (13 Dec)
 - Run 1 complete: 45 tasks, 180 scored runs (45 per condition), 0 error runs, 0 skill-marker problems.

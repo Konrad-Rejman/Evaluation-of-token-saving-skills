@@ -24,6 +24,15 @@ export ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 export VAR="$HOME/cs5063/variants"
 export RUN
 export PROMPT="Be concise and write only the code the task needs."
+# Model: MODEL=opus (default) or MODEL=sonnet. Opus runs keep their original names;
+# other models get "__m-<model>" in the run name so results never clash.
+export MODEL="${MODEL:-opus}"
+case "$MODEL" in
+  opus)   export MODEL_ID="anthropic/claude-opus-5-5";   export MTAG="" ;;
+  sonnet) export MODEL_ID="anthropic/claude-sonnet-5-5"; export MTAG="__m-sonnet" ;;
+  *) echo "Error: MODEL must be opus or sonnet"; exit 1 ;;
+esac
+echo "Model: $MODEL_ID"
 
 [ -n "${CLAUDE_CODE_OAUTH_TOKEN:-}" ] || { echo "Error: CLAUDE_CODE_OAUTH_TOKEN is not set"; exit 1; }
 [ -f "$ORDER_FILE" ] || { echo "Error: $ORDER_FILE not found"; exit 1; }
@@ -86,8 +95,8 @@ do_task() {
         # (already in the container at /opt/<skill>) is switched on via --settings.
         extra=(--ak "config={\"extraKnownMarketplaces\":{\"$c\":{\"source\":{\"source\":\"directory\",\"path\":\"/opt/$c\"}}},\"enabledPlugins\":{\"$c@$c\":true}}") ;;
     esac
-    run_job "${c}__${id}__r${RUN}" -p "$VAR/$v/$t" -n 1 \
-      -a claude-code -m anthropic/claude-opus-5-5 \
+    run_job "${c}__${id}${MTAG}__r${RUN}" -p "$VAR/$v/$t" -n 1 \
+      -a claude-code -m "$MODEL_ID" \
       --ae "CLAUDE_CODE_OAUTH_TOKEN=$CLAUDE_CODE_OAUTH_TOKEN" \
       --allow-agent-host api.anthropic.com \
       --ak skip_install=true --ak reasoning_effort=high \
