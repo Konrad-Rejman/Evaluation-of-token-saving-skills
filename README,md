@@ -1,0 +1,22 @@
+# CS5063 Evaluation of AI Systems Group Assignment
+
+## Measuring Claims of AI Token-Saving Skills
+
+### 1. Project
+
+The project tests claims made by the token-saving skills Caveman and Ponytail that they reduce token-usage and costs whilst not affecting or improving code quality, which are evaluated against each other as well as a Baseline (do nothing) and simple prompt ("e concise and write only the code the task needs.").
+
+The task dataset used for this evaluation is derived from the SWE-bench-live dataset which compiles tasks from open-source projects into a dataset designed to test AI Agent performance. Each task contains the relevant .env configuration, repository root, and task specification alongside a set of tests for evaluating the AI's solution. This dataset was derived under the MIT licence of the SWE-bench-live repository, and all relevant licences can be found in the [Licences](Licences/) folder.
+
+Additionally, all four conditions were compared with the Opus 5.5 and Sonnet 5.5 models for a total of 8 combinations of state.
+
+### 2. Goals
+
+1. Do Ponytail and Caveman reduce the cost and token consumption of AI coding agents on real-world coding tasks, and how closely do the observed savings match their advertised claims?
+
+2. Can AI coding agents maintain their task success rates while using token-saving skills?
+
+3. Do token-saving skills provide greater benefits than a one-sentence instruction to be concise, and are these benefits consistent across both AI models?
+
+### 3. Code
+
