@@ -2,3 +2,18 @@
 \section{Data}
 \label{sec:data}
 
+The task data for running the experiment was gathered from the public SWE-bench live git repository \citep{SWE-bench-Live-git}. This dataset is a collection of git tasks from open-source projects which each describe a coding problem, give an instruction brief and comprehensive tests to check a produced solution's validity. The dataset was set up by Microsoft for evaluating AI Agents coding ability and is available under the MIT licence.
+
+From the original repository, the task dataset used for the experiment was constructed as follows:
+
+\begin{enumerate}
+    \item \textbf{Date filtering:} Of the full repository task-list (1077 tasks), 231 were created after the knowledge cut-off of Opus 5.5 and Sonnet 5.5 \citep{training-cutoff}.
+    \item \textbf{Language filtering:} Of the 231 tasks which passed the first filter, 119 were dropped as the Java and Rust tasks did not function with the test-bench setup as both needed internet access which violated our no-internet rule to download packages/plugins.
+    \item \textbf{Projects filter:} Tasks from the open-source projects duckdb, codegraph, and wolverine (37 tasks) were dropped as they consistently failed due to exceeding time-limits, having environment issues, etc, leaving 75 tasks.
+    \item \textbf{Validity filter:} The remaining tasks were filtered by checking that the developer's real fix passed the tests and that no changes failed the tests. 28 tasks passed directly.
+    \item \textbf{Flaky test fix:} Some tasks consistently failed due to certain tests never passing even when the developer's real fix was applied, of these 17 were fixed by removing a subset of such tests and rechecking the validity filter.
+\end{enumerate}
+
+The filtering brought the final dataset size to 45 tasks: 26 C, 6 C++, 6 C\# 7 JS. 
+
+The data generation and results files can be found in our project GitHub repository \citep{repo}.

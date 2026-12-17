@@ -2,23 +2,46 @@
 \section{Introduction}
 \label{sec:intro}
 
-Coding agents like Claude Code can handle GitHub coding issues from end to end; able to understand the repository, execute and edit code and even check their own corrections. It comes at a price, as agentic coding tasks take around 1,000 times more tokens than coding using a standard chatbot, while the same task done twice can use up to 30 times in total tokens \citep{bai2026agents}. Users who pay per token, or work with a subscription's usage limits would find taken-saving highly appealing.
+Coding agents such as Claude Code can handle GitHub coding issues from start to finish. They can understand a software repository, execute and modify code, and check their own corrections. However, these capabilities come at a cost. Previous research has found that agentic coding tasks can consume approximately 1,000 times more tokens than standard coding chatbot interactions, while repeated attempts at the same task can vary by up to 30 times in total token consumption \citep{bai2026agents}. Reducing token consumption is therefore particularly attractive to users who pay per token or operate within subscription usage limits.
 
-A common solution is using a \emph{token-saving skill}, a plugin that changes an agents behaviour with one install and command. Two of the most widely used are Caveman \citep{Caveman}, which makes the agent reply in a short``caveman'' style, and Ponytail \citep{Ponytail}, which instructs the agent to provide code only nessesary to the task. Caveman's README gives an example. A 63-token explanation of a React re-rendering reduces down to ``New object ref each render, so React re-renders. Wrap the prop in \texttt{useMemo}.'' (20 tokens). Both skills promise large savings. Ponytail v5 reports 26\% less cost and 45\% fewer tokens on 39 Claude Code tasks, while Caveman reports 42.9\% cheaper Claude Code sessions on 32 tasks.
+One approach to addressing this problem is the use of a \emph{token-saving skill}, a plugin that changes the behaviour of an AI coding agent through additional instructions. Two examples are Caveman \citep{Caveman}, which encourages the agent to produce shorter responses, and Ponytail \citep{Ponytail}, which instructs the agent to generate only the code necessary to complete a task.
 
-Many doubts surround these claims. They are measured by the skills' authors themselves, using tasks selected by the authors, while the only independent test known to us found much smaller saving, with \citet{jetbrains2026caveman} measuring a 8.5\% reduction in output tokens against Caveman's advertised 65\%. There are also few comparisons of skill performance to the simplest alternative, which is to tell the model to be concise. With Caveman's own README stating that its voice is only 3\% shorter than the instruction ``Answer concisely''. Furthermore, is it unclear how much of an agent's cost is effected by a skill in the first place. In our initial run, about 91\% of tokens were cache reads (the agent reusing its own context), while less than 2\% were used for output, so a skill that only shortens replies is a very small part of the overall token usage.
+Both skills claim substantial savings. Ponytail v5 reports a 26\% reduction in cost and a 45\% reduction in output tokens across 39 Claude Code tasks, while Caveman reports a 42.9\% reduction in cost across 32 tasks.
 
+However, these claims require independent evaluation because the reported results come from experiments conducted by the developers of the skills themselves. An independent evaluation by \citet{jetbrains2026caveman} reported an 8.5\% reduction in output tokens, considerably lower than Caveman's claimed reduction of 65\% as advertised in earlier versions (v1.10.0).
 
-In order to verify our assumptions independently, we run experiments using Claude Code with Claude Opus 5.5 on the tasks of SWE-bench-Live \citep{zhang2025swebenchlive}. We only selected tasks created after the model's June 2026 training cutoff \citep{training-cutoff}, to ensure the model cannot depend on corrections seen during training. In four different conditions: a baseline, a one-line ``be concise'' system prompt, Ponytail and Caveman, we give the agent the same problem to solve in order to answer three research questions:
+There are also limited comparisons between token-saving skills and the simpler alternative of instructing the model to be concise. Caveman's own documentation suggests that its response style produces approximately 3\% shorter responses than the instruction ``Answer concisely''. This raises an important question about whether installing additional skills provides meaningful benefits beyond a simple instruction.
+
+Furthermore, reducing the length of an agent's responses may have a limited effect on its overall cost. During our initial experiment, approximately 91\% of tokens were cache reads, where the agent reused previously processed information, while less than 2\% were output tokens. Since different token types have different prices, it is important to investigate both token consumption and the overall cost of completing a task.
+
+\paragraph{Research questions.}
+To independently evaluate these claims, we conducted experiments using Claude Code with two AI models, Claude Opus 5.5 and Claude Sonnet 5.5. We selected 45 real-world coding tasks from the SWE-bench-Live MultiLang dataset \citep{zhang2025swebenchlive}. The selected tasks were created after the reported June 2026 training cutoff of both models \citep{training-cutoff}, reducing the likelihood that the models had encountered the original solutions during training.
+
+Each task was evaluated under four experimental conditions: a baseline with no additional skill, a one-line ``be concise'' system prompt, Ponytail and Caveman. This resulted in 360 experimental runs across both models.
+
+The study addresses the following three research questions:
+
 \begin{itemize}
-  \item \textbf{RQ1:} Do Ponytail and Caveman reduce the cost and token consumption of a coding agent on real tasks, and how close do the savings come to the official claims?
-  \item \textbf{RQ2:} Does the agent maintain it's success rate?
-  \item \textbf{RQ3:} Are they better suited than a one-sentence instruction to be concise?
+
+  \item \textbf{RQ1:} Do Ponytail and Caveman reduce the cost and token consumption of AI coding agents on real-world coding tasks, and how closely do the observed savings match their advertised claims?
+
+  \item \textbf{RQ2:} Can AI coding agents maintain their task success rates while using token-saving skills?
+
+  \item \textbf{RQ3:} Do token-saving skills provide greater benefits than a one-sentence instruction to be concise, and are these benefits consistent across both AI models?
+
 \end{itemize}
 
-We make three contributions:
+\paragraph{Contributions.}
+This study makes three main contributions:
+
 \begin{enumerate}
-  \item An evaluation harness for controlled and reproducible evaluation built on Harbor \citep{Harbor} and Docker \citep{Docker}, where each skill is evaluated as a full Claude Code plugin with its hooks ensures that the skill was active in all runs, and restricts internet access so the agent cannot look up the correct solution.
-  \item A comparative study of four conditions on \placeholder{NUMBER OF TASKS} post-cutoff tasks in C, C++, C# and JavaScript, comparing pass rate, cost, tokens types, turns and run time. \placeholder{SHORT EXPLANATION OF BEST FINDING WHEN WE GET ALL THE RESULTS.}
-  \item Analysis of cost per token type (input, cache write, cache read, output, thinking), indicating what parts of an agent's cost can and cannot be reduced by skills.
+
+  \item A controlled experimental environment built using Harbor \citep{Harbor} and Docker \citep{Docker}. Both skills were installed as complete Claude Code plugins, and their activation was verified during each relevant experimental run. Internet access was restricted to prevent the agents from searching for existing solutions.
+
+  \item A comparative evaluation of four experimental conditions across 45 coding tasks written in C, C++, C\# and JavaScript, using two AI models. We measured task success rates, estimated costs, token consumption, number of turns and execution time.
+
+  \item An analysis of token consumption and estimated cost per solved task, examining whether reductions in token usage translate into meaningful cost savings while maintaining coding performance.
+
 \end{enumerate}
+
+Our findings show that Ponytail achieved the lowest estimated cost per solved task across both models and reduced total estimated cost by approximately 24\% compared with the baseline on each model. Caveman achieved the highest success rate on Opus, while Ponytail achieved the highest success rate on Sonnet. However, no statistically significant differences in task success rates were observed. These findings highlight the importance of evaluating both cost and task success when assessing the effectiveness of token-saving skills.

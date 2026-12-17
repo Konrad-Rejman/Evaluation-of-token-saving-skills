@@ -2,4 +2,40 @@
 \section{Results}
 \label{sec:results}
 
-The results of the experiment were...
+\paragraph{Overall task performance.}
+Table~\ref{tab:results} summarises task completion across the four conditions. The baseline solved 22 of 45 tasks (49\%), compared with 21 (47\%) for the concise prompt, 25 (56\%) for Caveman and 21 (47\%) for Ponytail. Despite these numerical differences, no pairwise difference in pass rate was statistically significant (McNemar's exact test, all Holm-adjusted $p = 1.00$). Each task was run once per condition.
+
+\begin{table}[t]
+\centering
+\caption{Results per condition (45 tasks, one run each).}
+\label{tab:results}
+\begin{tabular}{lrrr}
+\toprule
+ & Solved & Total cost (\$) & Cost/solved (\$) \\
+\midrule
+Baseline & 22 & 37.40 & 1.70 \\
+Concise & 21 & 33.74 & 1.61 \\
+Caveman & 25 & 36.48 & 1.46 \\
+Ponytail & 21 & 28.26 & 1.35 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Cost comparison.}
+The main finding concerns the reduction in total execution cost. Ponytail achieved the largest reduction, with a total cost approximately 24\% lower than the baseline (95\% bootstrap CI 16--34\%; Wilcoxon signed-rank test, Holm-adjusted $p < 0.001$). The concise prompt also reduced cost by 10\%, although this difference was not statistically significant after multiple-comparison correction ($p = 0.076$). In contrast, Caveman reduced cost by only about 2\%, which is not a meaningful difference from the baseline ($p = 0.89$). A direct comparison between Ponytail and the concise prompt showed a further 16\% cost reduction with Ponytail, but this difference was not statistically significant after correction ($p = 0.076$). Importantly, Ponytail's saving did not come with a significant drop in the number of tasks solved (Table~\ref{tab:results}).
+
+\paragraph{Cost per solved task.}
+Combining cost and success, cost per solved task was \$1.70 for the baseline, \$1.61 for the concise prompt, \$1.46 for Caveman and \$1.35 for Ponytail (Table~\ref{tab:results}). Although this ordering favours Ponytail, the 95\% bootstrap confidence intervals overlap substantially across all four conditions (Figure~\ref{fig:cps}); for example, Ponytail's interval (\$0.90--\$2.08) lies almost entirely within the baseline's (\$1.14--\$2.63). With 45 tasks and a single run per condition, this metric is therefore best read as a descriptive trend rather than a significant difference. The firm evidence for Ponytail's advantage comes from total cost, reported above.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.8\linewidth]{fig_cost_per_solved_ci.pdf}
+\caption{Cost per solved task by condition. Error bars show 95\% bootstrap confidence intervals over the 45 tasks.}
+\label{fig:cps}
+\end{figure}
+
+\paragraph{Distribution of token costs.}
+The distribution of token usage and cost helps explain the differences in savings. Across all four conditions, cache reads made up about 96\% of tokens but only 29--31\% of cost, because they are priced far lower than other tokens. Output tokens showed the opposite pattern: about 1\% of tokens but 29--31\% of cost. Cache writes accounted for the remaining 38--42\% of cost. As a result, an approach that only shortens responses, such as Caveman, can affect at most about a third of the cost; in practice, Caveman reduced output tokens by only about 8\% (not significant). Ponytail reduced output tokens by about 30\% and, by writing less code, also reduced the context that is re-read and re-written in later turns, which is consistent with its larger overall saving.
+
+\paragraph{Robustness analysis.}
+The cost advantage of Ponytail held under alternative task subsets. After excluding the 17 tasks in which flaky tests (tests that failed even with the reference fix) had been removed from grading, Ponytail still reduced cost by 20\% relative to the baseline on the remaining 28 tasks ($p < 0.001$). However, when all 24 httrack tasks were excluded, leaving 21 tasks, the reduction fell to about 12\% and was no longer significant after Holm correction ($p \approx 0.08$). On this subset, Ponytail solved two fewer tasks than the baseline (10 vs.\ 12), so its cost per solved task was slightly higher (\$0.75 vs.\ \$0.72). This suggests that Ponytail's savings are concentrated in longer, more expensive tasks rather than spread evenly. Because all httrack tasks come from a single project, however, we cannot fully separate the effect of task length from project-specific factors.
